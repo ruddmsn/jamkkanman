@@ -22,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // DB 데이터 조회
   Future<void> _loadChecklists() async {
     final data = await DbService.fetchChecklists();
+    debugPrint('현재 DB 목록: $data');
     setState(() {
       checklists = data;
       isLoading = false;
@@ -35,7 +36,8 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => AddChecklistSheet(
         onAdd: (title) async {
-          print('새 체크리스트: $title');
+          await DbService.insertChecklist(title);
+          await _loadChecklists();
         },
       ),
     );
@@ -52,11 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 상단 로고
-              Image.asset(
-                'assets/01B7DF.png',
-                width: 64,
-                height: 64,
-              ),
+              Image.asset('assets/01B7DF.png', width: 64, height: 64),
               const SizedBox(height: 20),
 
               // 추가하기 버튼
@@ -75,10 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: const Text(
                     '추가하기',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
                   ),
                 ),
               ),
