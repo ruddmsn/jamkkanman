@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/db_service.dart';
+import '../widgets/add_checklist_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,6 +28,19 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openAddChecklistSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => AddChecklistSheet(
+        onAdd: (title) async {
+          print('새 체크리스트: $title');
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -50,8 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 height: 62,
                 child: ElevatedButton(
-                  onPressed: () {
-                  },
+                  onPressed: _openAddChecklistSheet,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0099C3),
                     foregroundColor: Colors.white,
