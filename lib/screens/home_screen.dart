@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/db_service.dart';
 import '../widgets/add_checklist_sheet.dart';
+import '../widgets/alarm_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -55,6 +56,24 @@ class _HomeScreenState extends State<HomeScreen> {
               curve: Curves.easeOut,
             );
           }
+        },
+      ),
+    );
+  }
+
+  // 알림 설정 바텀시트 열기
+  void _openAlarmSheet(Map<String, dynamic> checklist) {
+    final id = checklist['id'];
+    final currentAlarm = checklist['alarm_time']?.toString();
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => AlarmSheet(
+        initialAlarm: currentAlarm,
+        onSave: (alarmTime) async {
+          await DbService.updateAlarmTime(id, alarmTime);
+          await _loadChecklists();
         },
       ),
     );
@@ -179,9 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               GestureDetector(
-                onTap: () {
-                  // 알림 설정 기능 연결
-                },
+                onTap: () => _openAlarmSheet(checklist),
                 child: const Text(
                   '알림',
                   style: TextStyle(fontSize: 15, color: Color(0xFFA9A9A9)),
