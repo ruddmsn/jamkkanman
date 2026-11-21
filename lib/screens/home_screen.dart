@@ -22,13 +22,13 @@ class _HomeScreenState extends State<HomeScreen> {
   // DB 데이터 조회
   Future<void> _loadChecklists() async {
     final data = await DbService.fetchChecklists();
-    debugPrint('현재 DB 목록: $data');
     setState(() {
       checklists = data;
       isLoading = false;
     });
   }
 
+  // 체크리스트 추가 바텀시트 열기
   void _openAddChecklistSheet() {
     showModalBottomSheet(
       context: context,
@@ -45,16 +45,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final hasChecklists = checklists.isNotEmpty;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 18, 28, 24),
+          padding: const EdgeInsets.fromLTRB(28, 18, 28, 36),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 상단 로고
-              Image.asset('assets/01B7DF.png', width: 64, height: 64),
+              Image.asset(
+                'assets/01B7DF.png',
+                width: 64,
+                height: 64,
+              ),
               const SizedBox(height: 20),
 
               // 추가하기 버튼
@@ -71,15 +77,113 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(27),
                     ),
                   ),
-                  child: const Text(
-                    '추가하기',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+                  child: Text(
+                    hasChecklists ? '추가하기' : '추가하기',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+
+              // 체크리스트 카드 영역
+              if (!isLoading && hasChecklists) ...[
+                const SizedBox(height: 36),
+                Expanded(
+                  child: _buildChecklistCard(checklists.first),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 체크리스트 카드 위젯
+  Widget _buildChecklistCard(Map<String, dynamic> checklist) {
+    final title = checklist['title']?.toString() ?? '';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(32, 36, 32, 24),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F7F7),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 체크리스트 제목
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF333333),
+            ),
+          ),
+          const SizedBox(height: 36),
+
+          // 물건 추가하기 버튼
+          GestureDetector(
+            onTap: () {
+              // 물건 추가 기능 연결
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.add,
+                  size: 20,
+                  color: Color(0xFF666666),
+                ),
+                SizedBox(width: 8),
+                Text(
+                  '추가하기',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF666666),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Spacer(),
+
+          // 하단 알림 / 설정 버튼
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  // 알림 설정 기능 연결
+                },
+                child: const Text(
+                  '알림',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFFA9A9A9),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  // 체크리스트 설정 기능 연결
+                },
+                child: const Text(
+                  '설정',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFFA9A9A9),
                   ),
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
