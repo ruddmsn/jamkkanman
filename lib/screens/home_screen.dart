@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/db_service.dart';
 import '../widgets/add_checklist_sheet.dart';
 import '../widgets/alarm_sheet.dart';
+import '../widgets/checklist_setting_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -74,6 +75,37 @@ class _HomeScreenState extends State<HomeScreen> {
         onSave: (alarmTime) async {
           await DbService.updateAlarmTime(id, alarmTime);
           await _loadChecklists();
+        },
+      ),
+    );
+  }
+
+  // 체크리스트 설정 바텀시트 열기 (제목 수정 / 삭제)
+  void _openSettingSheet(Map<String, dynamic> checklist) {
+    final id = checklist['id'];
+    final currentTitle = checklist['title']?.toString() ?? '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ChecklistSettingSheet(
+        initialTitle: currentTitle,
+        onUpdate: (newTitle) async {
+          await DbService.updateChecklistTitle(id, newTitle);
+          await _loadChecklists();
+        },
+        onDelete: () async {
+          await DbService.deleteChecklist(id);
+          await _loadChecklists();
+
+          // 삭제 후 현재 페이지 인덱스가 범위를 벗어나지 않도록 보정
+          if (checklists.isNotEmpty && _pageController.hasClients) {
+            final currentPage = _pageController.page?.round() ?? 0;
+            if (currentPage >= checklists.length) {
+              _pageController.jumpToPage(checklists.length - 1);
+            }
+          }
         },
       ),
     );
@@ -205,9 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               GestureDetector(
-                onTap: () {
-                  // 체크리스트 설정 기능 연결
-                },
+                onTap: () => _openSettingSheet(checklist),
                 child: const Text(
                   '설정',
                   style: TextStyle(fontSize: 15, color: Color(0xFFA9A9A9)),
