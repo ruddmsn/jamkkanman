@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/db_service.dart';
 import '../widgets/add_checklist_sheet.dart';
+import '../widgets/add_item_sheet.dart';
 import '../widgets/alarm_sheet.dart';
 import '../widgets/checklist_setting_sheet.dart';
 
@@ -62,6 +63,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // 물건 추가 바텀시트 열기
+  void _openAddItemSheet(Map<String, dynamic> checklist) {
+    final id = checklist['id'];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => AddItemSheet(
+        onAdd: (names) async {
+          await DbService.insertItems(id, names);
+          await _loadChecklists();
+        },
+      ),
+    );
+  }
+
   // 알림 설정 바텀시트 열기
   void _openAlarmSheet(Map<String, dynamic> checklist) {
     final id = checklist['id'];
@@ -99,7 +117,6 @@ class _HomeScreenState extends State<HomeScreen> {
           await DbService.deleteChecklist(id);
           await _loadChecklists();
 
-          // 삭제 후 현재 페이지 인덱스가 범위를 벗어나지 않도록 보정
           if (checklists.isNotEmpty && _pageController.hasClients) {
             final currentPage = _pageController.page?.round() ?? 0;
             if (currentPage >= checklists.length) {
@@ -183,6 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // 체크리스트 카드 위젯
   Widget _buildChecklistCard(Map<String, dynamic> checklist) {
     final title = checklist['title']?.toString() ?? '';
+    final List items = (checklist['items'] as List?) ?? [];
 
     return Container(
       width: double.infinity,
@@ -207,9 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // 물건 추가하기 버튼
           GestureDetector(
-            onTap: () {
-              // 물건 추가 기능 연결
-            },
+            onTap: () => _openAddItemSheet(checklist),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -223,7 +239,72 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          const Spacer(),
+          // 추가된 물건 목록 표시
+          if (items.isNotEmpty) ...[
+            const SizedBox(height: 28),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: items.map((item) {
+                    final itemId = item['id'];
+                    final itemName = item['name']?.toString() ?? '';
+                    final isChecked = item['is_checked']?.toString() == '1';
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: GestureDetector(
+                        onTap: () async {
+                          await DbService.updateItemCheck(
+                            itemId,
+                            isChecked ? 0 : 1,
+                          );
+                          await _loadChecklists();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isChecked
+                                ? const Color(0xFFD9EEF3)
+                                : const Color(0xFFECECEC),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/01B7DF.png',
+                                width: 14,
+                                height: 14,
+                                color: isChecked
+                                    ? const Color(0xFF0099C3)
+                                    : const Color(0xFFB5B5B5),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                itemName,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: isChecked
+                                      ? const Color(0xFF0099C3)
+                                      : const Color(0xFF888888),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+          ] else
+            const Spacer(),
 
           // 하단 알림 / 설정 버튼
           Row(
