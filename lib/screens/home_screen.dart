@@ -128,6 +128,30 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String? _formatAlarmTime(dynamic rawAlarm) {
+    if (rawAlarm == null) return null;
+    var str = rawAlarm.toString().trim();
+    if (str.isEmpty || str.toLowerCase() == 'null') return null;
+
+    if (str.startsWith('오전') || str.startsWith('오후')) {
+      return str;
+    }
+
+    final parts = str.split(':');
+    if (parts.length >= 2) {
+      final hour24 = int.tryParse(parts[0]);
+      final minute = int.tryParse(parts[1]);
+      if (hour24 != null && minute != null) {
+        final period = hour24 < 12 ? '오전' : '오후';
+        final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+        final minuteStr = minute.toString().padLeft(2, '0');
+        return '$period $hour12:$minuteStr';
+      }
+    }
+
+    return str;
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasChecklists = checklists.isNotEmpty;
@@ -140,7 +164,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 상단 로고 & 추가하기 버튼 (좌우 여백 28 적용)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28),
                 child: Column(
@@ -200,6 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // 체크리스트 카드 위젯
   Widget _buildChecklistCard(Map<String, dynamic> checklist) {
     final title = checklist['title']?.toString() ?? '';
+    final formattedAlarm = _formatAlarmTime(checklist['alarm_time']);
     final List items = (checklist['items'] as List?) ?? [];
 
     return Container(
@@ -221,7 +245,19 @@ class _HomeScreenState extends State<HomeScreen> {
               color: Color(0xFF333333),
             ),
           ),
-          const SizedBox(height: 36),
+          if (formattedAlarm != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              formattedAlarm,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: Color(0xFF9E9E9E),
+              ),
+            ),
+            const SizedBox(height: 28),
+          ] else
+            const SizedBox(height: 36),
 
           // 물건 추가하기 버튼
           GestureDetector(
