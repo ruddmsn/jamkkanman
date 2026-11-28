@@ -5,11 +5,7 @@ class AlarmSheet extends StatefulWidget {
   final String? initialAlarm;
   final Function(String alarmTime) onSave;
 
-  const AlarmSheet({
-    super.key,
-    this.initialAlarm,
-    required this.onSave,
-  });
+  const AlarmSheet({super.key, this.initialAlarm, required this.onSave});
 
   @override
   State<AlarmSheet> createState() => _AlarmSheetState();
@@ -32,15 +28,18 @@ class _AlarmSheetState extends State<AlarmSheet> {
   void initState() {
     super.initState();
     _parseInitialAlarm();
-    _periodController =
-        FixedExtentScrollController(initialItem: _selectedPeriodIndex);
-    _hourController =
-        FixedExtentScrollController(initialItem: _selectedHourIndex);
-    _minuteController =
-        FixedExtentScrollController(initialItem: _selectedMinute);
+    _periodController = FixedExtentScrollController(
+      initialItem: _selectedPeriodIndex,
+    );
+    _hourController = FixedExtentScrollController(
+      initialItem: _selectedHourIndex,
+    );
+    _minuteController = FixedExtentScrollController(
+      initialItem: _selectedMinute,
+    );
   }
 
-  // 기존 알림 시간 파싱 (예: "매주 오전 12:00")
+  // 기존 알림 시간 파싱 (예: "오전 12:00")
   void _parseInitialAlarm() {
     final initial = widget.initialAlarm;
     if (initial == null || initial.isEmpty) return;
@@ -73,7 +72,7 @@ class _AlarmSheetState extends State<AlarmSheet> {
     final period = _periods[_selectedPeriodIndex];
     final hour = _hours[_selectedHourIndex];
     final minuteStr = _selectedMinute.toString().padLeft(2, '0');
-    final formatted = '매주 $period $hour:$minuteStr';
+    final formatted = '$period $hour:$minuteStr';
 
     widget.onSave(formatted);
     Navigator.pop(context);
