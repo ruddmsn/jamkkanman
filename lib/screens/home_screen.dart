@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/db_service.dart';
+import '../services/notification_service.dart';
 import '../widgets/add_checklist_sheet.dart';
 import '../widgets/add_item_sheet.dart';
 import '../widgets/alarm_sheet.dart';
@@ -22,6 +23,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _pageController = PageController(viewportFraction: 0.88);
     _loadChecklists();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.requestPermissions();
+    });
   }
 
   @override
@@ -37,6 +42,18 @@ class _HomeScreenState extends State<HomeScreen> {
       checklists = data;
       isLoading = false;
     });
+  }
+
+  // 특정 체크리스트의 최신 데이터로 알림 예약/갱신 동기화
+  Future<void> _syncNotificationById(dynamic checklistId) async {
+    final index = checklists.indexWhere(
+      (c) => c['id'].toString() == checklistId.toString(),
+    );
+    if (index != -1) {
+      await NotificationService.syncChecklistNotification(
+        Map<String, dynamic>.from(checklists[index]),
+      );
+    }
   }
 
   // 체크리스트 추가 바텀시트 열기
@@ -75,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onAdd: (names) async {
           await DbService.insertItems(id, names);
           await _loadChecklists();
+          await _syncNotificationById(id);
         },
       ),
     );
@@ -93,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onSave: (alarmTime) async {
           await DbService.updateAlarmTime(id, alarmTime);
           await _loadChecklists();
+          await _syncNotificationById(id);
         },
       ),
     );
@@ -115,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         onDelete: () async {
           await DbService.deleteChecklist(id);
+          await NotificationService.cancelNotification(id);
           await _loadChecklists();
 
           if (checklists.isNotEmpty && _pageController.hasClients) {
@@ -222,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 체크리스트 카드 위젯
   Widget _buildChecklistCard(Map<String, dynamic> checklist) {
+    final checklistId = checklist['id'];
     final title = checklist['title']?.toString() ?? '';
     final formattedAlarm = _formatAlarmTime(checklist['alarm_time']);
     final List items = (checklist['items'] as List?) ?? [];
@@ -296,6 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             isChecked ? 0 : 1,
                           );
                           await _loadChecklists();
+                          await _syncNotificationById(checklistId);
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
